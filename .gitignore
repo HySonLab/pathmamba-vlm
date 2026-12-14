@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Data (never commit raw data or features)
+Data/
+*.csv
+*.h5
+*.hdf5
+*.pt
+*.pth
+*.ckpt
+
+# Training outputs
+work_dirs/
+results/
+wandb/
+runs/
+*.log
+
+# Offload / cache
+.offload_cache/
+__pycache__/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+*.key

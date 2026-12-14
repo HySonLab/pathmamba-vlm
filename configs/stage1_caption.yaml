@@ -1,0 +1,54 @@
+model:
+  llm:
+    name_or_path: "Qwen/Qwen2.5-7B-Instruct"
+    torch_dtype: bf16
+  aggregator:
+    type: gmmamba_dmb # gmmamba | gmmamba_dmb
+    in_dim: 512
+    num_groups: 20
+    kmeans_input: features  # "coords" | "features" | "auto" — controls what K-Means groups by
+    mask_ratio: 0.1
+    act: gelu
+    layer: 4
+    mem_size: 8       # DMB memory slots (default=3 was too small for K=20 groups)
+  projector:
+    type: hierarchical_dmb  # simple | pooled | hierarchical
+    depth: 2
+  freeze:
+    llm: true # Phase 1: freeze LLM, train aggregator + projector
+    aggregator: false
+    projector: false
+
+lora: null # No LoRA in Phase 1
+
+loss:
+  gen_weight: 1.0
+  bag_weight: 0.0
+  contrast_weight: 0.1
+
+data:
+  train_path: "Data/SlideInstruct_train_stage1_caption.json"
+  feat_dir: "/path/to/wsi_feats/Data_main"
+  sample_num: 40960 # max patches per WSI (null = use all patches)
+  max_length: 2048 # max token length for text sequences
+
+training:
+  output_dir: work_dirs/stage1
+  num_train_epochs: 3
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 8
+  learning_rate: 3.0e-4
+  weight_decay: 0.0
+  lr_scheduler_type: cosine
+  warmup_ratio: 0.05
+  max_grad_norm: 1.0  # Prevent gradient explosions (DMB had spikes up to 25x)
+  bf16: true
+  gradient_checkpointing: true # set to false for DeepSpeed ZeRO Stage 3
+  ddp_find_unused_parameters: true
+  dataloader_num_workers: 4
+  save_strategy: steps
+  save_steps: 500
+  save_total_limit: 2
+  logging_steps: 10
+  report_to: wandb
+  remove_unused_columns: false # pixel_values is non-standard key

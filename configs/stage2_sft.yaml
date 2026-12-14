@@ -1,0 +1,66 @@
+model:
+  llm:
+    name_or_path: "Qwen/Qwen2.5-7B-Instruct"
+    torch_dtype: bf16
+  aggregator:
+    type: gmmamba_dmb # gmmamba | gmmamba_dmb
+    in_dim: 512
+    num_groups: 20
+    kmeans_input: features  # "coords" | "features" | "auto" — controls what K-Means groups by
+    mask_ratio: 0.1
+    act: gelu
+    layer: 4
+    mem_size: 8       # DMB memory slots (default=3 was too small for K=20 groups)
+  projector:
+    type: hierarchical_dmb # must match stage1 — weights loaded from pretrained_pth
+    depth: 2
+  pretrained_pth: work_dirs/stage1/checkpoint-last/model.pt
+  freeze:
+    llm: false # Phase 2: all components trainable (via LoRA on LLM)
+    aggregator: false
+    projector: false
+
+# LoRA is optional. Set to null (or omit) to fine-tune the full LLM without LoRA.
+#   lora: null
+lora:
+  r: 128
+  lora_alpha: 256
+  lora_dropout: 0.05
+  # Explicit projection layers (recommended for targeted fine-tuning):
+  # target_modules:
+    # [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  # All linear layers (broader coverage, higher memory cost):
+  target_modules: all-linear
+  use_qlora: false # set true to use 4-bit QLoRA
+
+loss:
+  gen_weight: 1.0
+  bag_weight: 0.0 # set > 0 when slide_label field is in training JSON
+  contrast_weight: 0.0 # disabled — was destabilizing stage2 training (oscillating loss)
+
+data:
+  train_path: "Data/SlideInstruct_train_stage2_vqa.json"
+  feat_dir: "/path/to/wsi_feats/Data_main"
+  sample_num: 40960 # max patches per WSI (null = use all patches)
+  max_length: 4096
+
+training:
+  output_dir: work_dirs/stage2
+  num_train_epochs: 1
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 4
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  lr_scheduler_type: cosine
+  warmup_ratio: 0.05
+  max_grad_norm: 1.0
+  bf16: true
+  gradient_checkpointing: true # set to false for DeepSpeed ZeRO Stage 3
+  ddp_find_unused_parameters: false
+  dataloader_num_workers: 4
+  save_strategy: steps
+  save_steps: 500
+  save_total_limit: 2
+  logging_steps: 10
+  report_to: wandb
+  remove_unused_columns: false

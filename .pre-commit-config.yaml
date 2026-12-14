@@ -1,0 +1,68 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: check-yaml
+        args: ["--unsafe"]
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: mixed-line-ending
+      - id: detect-aws-credentials
+        args: ["--allow-missing-credentials"]
+      - id: detect-private-key
+      - id: debug-statements
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.1.14
+    hooks:
+      - id: ruff
+        args:
+          [
+            "--fix",
+            "--line-length=120",
+            "--select=E,F,W,I,B",
+            "--ignore=E203,E731,E741",
+          ]
+      - id: ruff-format
+
+  # Secret scanning — catches API keys, tokens, passwords across many providers
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks
+
+  # Supply chain security & build verification (pre-push stage — slower checks)
+  - repo: local
+    hooks:
+      - id: uv-lock-check
+        name: Verify uv.lock is in sync
+        entry: uv lock --check --directory src
+        language: system
+        pass_filenames: false
+        files: ^src/(pyproject\.toml|uv\.lock)$
+        stages: [pre-push]
+
+      - id: pnpm-lock-check
+        name: Verify pnpm-lock.yaml is in sync
+        entry: pnpm install --frozen-lockfile --ignore-scripts --dir app/v2
+        language: system
+        pass_filenames: false
+        files: ^app/v2/(package\.json|pnpm-lock\.yaml)$
+        stages: [pre-push]
+
+      - id: pip-audit
+        name: Scan Python deps for known vulnerabilities
+        entry: bash -c 'uvx pip-audit --requirement <(uv export --no-hashes --no-emit-project --frozen --directory src)'
+        language: system
+        pass_filenames: false
+        files: ^src/(pyproject\.toml|uv\.lock)$
+        stages: [pre-push]
+
+      - id: frontend-typecheck
+        name: TypeScript type check
+        entry: pnpm run --dir app/v2 typecheck
+        language: system
+        pass_filenames: false
+        files: ^app/v2/.*\.(ts|tsx)$
+        stages: [pre-push]
