@@ -104,4 +104,16 @@ The authors thank the UAB Research Computing team at the University of Alabama a
 
 ## Citation
 
+```bibtex
+@misc{dang2026pathmambavlmmambadriventokencompression,
+      title={PathMambaVLM: Mamba-Driven Token Compression for Whole-Slide Pathology Vision-Language Models}, 
+      author={Tien Dang and Truong-Son Hy},
+      year={2026},
+      eprint={2612.32705},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2612.32705}, 
+}
+```
+
 If you use this codebase, please cite the relevant aggregator papers and SlideInstruct for the training data.
